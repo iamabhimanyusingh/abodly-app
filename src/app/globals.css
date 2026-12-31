@@ -1,0 +1,130 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  /* Brand & semantic tokens matching Abodly Design System */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-container: var(--primary-container);
+  --color-on-primary-container: var(--on-primary-container);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-container: var(--accent-container);
+  --color-on-accent-container: var(--on-accent-container);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-slate-dark: #0B1120;
+  --color-success: #15803D;
+  --color-success-bg: var(--success-bg);
+  --color-warning: #B45309;
+  --color-warning-bg: var(--warning-bg);
+  --color-error: #BA1A1A;
+  --color-error-bg: var(--error-bg);
+
+  --radius-sm: 4px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  --font-display: var(--font-red-hat-display), "Red Hat Display", sans-serif;
+  --font-sans: var(--font-commissioner), "Commissioner", sans-serif;
+  --font-mono: var(--font-spline-sans-mono), "Spline Sans Mono", monospace;
+}
+
+:root {
+  --radius: 0.5rem;
+  --background: #F8FAFC;
+  --foreground: #0F172A;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
+  --primary: #1D4ED8;
+  --primary-hover: #0039B5;
+  --primary-foreground: #FFFFFF;
+  --primary-container: #EFEFFF;
+  --on-primary-container: #002682;
+  --accent: #EA580C;
+  --accent-foreground: #FFFFFF;
+  --accent-container: #FFEDE7;
+  --on-accent-container: #5A1C00;
+  --secondary: #F0F0FB;
+  --secondary-foreground: #0F172A;
+  --muted: #F8FAFC;
+  --muted-foreground: #64748B;
+  --destructive: #BA1A1A;
+  --destructive-foreground: #FFFFFF;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --input: #E2E8F0;
+  --ring: #1D4ED8;
+  --success-bg: #DCFCE7;
+  --warning-bg: #FEF3C7;
+  --error-bg: #FFEDEA;
+}
+
+.dark {
+  --background: #0B1120;
+  --foreground: #F8FAFC;
+  --card: #111827;
+  --card-foreground: #F8FAFC;
+  --popover: #111827;
+  --popover-foreground: #F8FAFC;
+  --primary: #3B82F6;
+  --primary-hover: #2563EB;
+  --primary-foreground: #FFFFFF;
+  --primary-container: #1E3A8A;
+  --on-primary-container: #DBEAFE;
+  --accent: #EA580C;
+  --accent-foreground: #FFFFFF;
+  --accent-container: #431407;
+  --on-accent-container: #FFEDD5;
+  --secondary: #1E293B;
+  --secondary-foreground: #F8FAFC;
+  --muted: #1E293B;
+  --muted-foreground: #94A3B8;
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
+  --border: #1E293B;
+  --border-strong: #334155;
+  --input: #334155;
+  --ring: #3B82F6;
+  --success-bg: #052E16;
+  --warning-bg: #451A03;
+  --error-bg: #450A0A;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1, h2, h3, h4 {
+    font-family: var(--font-red-hat-display), "Red Hat Display", sans-serif;
+  }
+}
+
+.bg-arch-grid {
+  background-image:
+    linear-gradient(to right, rgba(226, 232, 240, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(226, 232, 240, 0.06) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
