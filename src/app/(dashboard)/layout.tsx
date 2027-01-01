@@ -35,19 +35,30 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { type OrganizationMember } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 
-const NAV_ITEMS = [
-  { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { href: "/properties", label: "Properties & Units", icon: Building2 },
-  { href: "/tenants", label: "Tenants", icon: Users },
-  { href: "/leases", label: "Leases", icon: FileText },
-  { href: "/maintenance", label: "Maintenance", icon: Video, showBadge: true },
-  { href: "/billing", label: "Rent & Ledger", icon: CreditCard },
-  { href: "/vendors", label: "Vendors", icon: Wrench },
-  { href: "/team", label: "Team & Roles", icon: ShieldCheck },
-  { href: "/tenant-portal", label: "Tenant Portal", icon: Home },
-  { href: "/settings", label: "Settings", icon: Settings },
+type OrgRole = OrganizationMember["role"];
+
+interface NavItem {
+  href: string;
+  label: string;
+  icon: typeof LayoutDashboard;
+  roles: readonly OrgRole[];
+  showBadge?: boolean;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { href: "/dashboard", label: "Overview", icon: LayoutDashboard, roles: ["owner", "admin", "staff"] },
+  { href: "/properties", label: "Properties & Units", icon: Building2, roles: ["owner", "admin", "staff"] },
+  { href: "/tenants", label: "Tenants", icon: Users, roles: ["owner", "admin", "staff"] },
+  { href: "/leases", label: "Leases", icon: FileText, roles: ["owner", "admin", "staff"] },
+  { href: "/maintenance", label: "Maintenance", icon: Video, showBadge: true, roles: ["owner", "admin", "staff"] },
+  { href: "/billing", label: "Rent & Ledger", icon: CreditCard, roles: ["owner", "admin"] },
+  { href: "/vendors", label: "Vendors", icon: Wrench, roles: ["owner", "admin", "staff"] },
+  { href: "/team", label: "Team & Roles", icon: ShieldCheck, roles: ["owner", "admin"] },
+  { href: "/tenant-portal", label: "Tenant Portal", icon: Home, roles: ["owner", "tenant"] },
+  { href: "/settings", label: "Settings", icon: Settings, roles: ["owner", "admin", "staff", "tenant"] },
 ];
 
 function DashboardLayoutContent({ children }: { children: ReactNode }) {
@@ -57,13 +68,36 @@ function DashboardLayoutContent({ children }: { children: ReactNode }) {
   const { resolvedTheme, setTheme } = useTheme();
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const activeMembership = memberships.find(
+    (membership) => membership.organization.id === activeOrg?.id
+  );
+  const activeRole: OrgRole | null = activeMembership?.role ?? null;
+  const visibleNavItems = activeRole
+    ? NAV_ITEMS.filter((item) => item.roles.includes(activeRole))
+    : [];
+  const matchedNavItem = NAV_ITEMS.find(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
+  );
+  const isRouteUnauthorized = Boolean(
+    activeRole && matchedNavItem && !matchedNavItem.roles.includes(activeRole)
+  );
+  const shouldRedirectTenantHome = activeRole === "tenant" && pathname === "/dashboard";
+
   useEffect(() => {
     if (!isLoading && !user) {
       router.replace("/login");
+      return;
     }
-  }, [isLoading, user, router]);
+    if (!isLoading && shouldRedirectTenantHome) {
+      router.replace("/tenant-portal");
+      return;
+    }
+    if (!isLoading && isRouteUnauthorized) {
+      router.replace("/unauthorized");
+    }
+  }, [isLoading, user, shouldRedirectTenantHome, isRouteUnauthorized, router]);
 
-  if (isLoading || !user) {
+  if (isLoading || !user || shouldRedirectTenantHome || isRouteUnauthorized) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <LoadingState label="Loading workspace..." />
@@ -71,17 +105,14 @@ function DashboardLayoutContent({ children }: { children: ReactNode }) {
     );
   }
 
-  const activeMembership = memberships.find(
-    (m) => m.organization.id === activeOrg?.id
-  );
   const initials = (user.full_name || user.email)
     .split(/\s+/)
-    .map((p) => p[0])
+    .map((part) => part[0])
     .join("")
     .slice(0, 2)
     .toUpperCase();
 
-  const currentNav = NAV_ITEMS.find((item) => pathname.startsWith(item.href));
+  const currentNav = visibleNavItems.find((item) => pathname.startsWith(item.href));
 
   return (
     <div className="flex min-h-screen bg-background text-foreground">
@@ -159,7 +190,7 @@ function DashboardLayoutContent({ children }: { children: ReactNode }) {
 
           {/* Navigation */}
           <nav aria-label="Dashboard navigation" className="flex flex-col gap-1 pt-1">
-            {NAV_ITEMS.map(({ href, label, icon: Icon, showBadge }) => {
+            {visibleNavItems.map(({ href, label, icon: Icon, showBadge }) => {
               const isActive =
                 pathname === href ||
                 (href !== "/dashboard" && pathname.startsWith(href));
