@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import {
   createContext,
   useCallback,
@@ -59,7 +59,6 @@ function pickActiveOrg(
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const pathname = usePathname();
   const [user, setUser] = useState<User | null>(null);
   const [activeOrg, setActiveOrg] = useState<Organization | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -68,12 +67,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUnauthorizedHandler(() => {
       setUser(null);
       setActiveOrg(null);
-      if (!pathname.startsWith("/login")) {
+      const currentPath =
+        typeof window !== "undefined" ? window.location.pathname : "";
+      if (!currentPath.startsWith("/login")) {
         router.replace("/login");
       }
     });
     return () => setUnauthorizedHandler(null);
-  }, [pathname, router]);
+  }, [router]);
 
   const hydrate = useCallback(async (): Promise<User | null> => {
     const token = getAccessToken();

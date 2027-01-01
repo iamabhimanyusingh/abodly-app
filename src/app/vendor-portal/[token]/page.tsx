@@ -3,7 +3,7 @@
 import { AlertTriangle, CheckCircle2, Loader2, Wrench } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, Suspense, useEffect, useState } from "react";
 
 import { AbodlyLogoAdaptive } from "@/components/shared/abodly-logo";
 import { Badge } from "@/components/ui/badge";
@@ -16,7 +16,7 @@ import { api } from "@/lib/api";
 import { type VendorPortalData } from "@/lib/schemas";
 import { extractErrorMessage, formatDate } from "@/lib/utils";
 
-export default function VendorMagicLinkPortalPage() {
+function VendorMagicLinkPortalContent() {
   const { token } = useParams<{ token: string }>();
   const [data, setData] = useState<VendorPortalData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -182,5 +182,19 @@ export default function VendorMagicLinkPortalPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+export default function VendorMagicLinkPortalPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-background">
+          <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        </div>
+      }
+    >
+      <VendorMagicLinkPortalContent />
+    </Suspense>
   );
 }
