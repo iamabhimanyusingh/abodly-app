@@ -35,7 +35,8 @@ import { type Lease, type Tenant, type Unit } from "@/lib/schemas";
 import { extractErrorMessage, formatCurrency, formatDate } from "@/lib/utils";
 
 export default function LeasesPage() {
-  const { activeOrg } = useAuth();
+  const { activeOrg, activeRole } = useAuth();
+  const canManage = activeRole === "owner" || activeRole === "admin";
   const [leases, setLeases] = useState<Lease[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [tenants, setTenants] = useState<Tenant[]>([]);
@@ -134,7 +135,7 @@ export default function LeasesPage() {
     }
   }
 
-  const canCreate = units.length > 0 && tenants.length > 0;
+  const canCreate = canManage && units.length > 0 && tenants.length > 0;
 
   return (
     <div className="space-y-6">
@@ -142,10 +143,12 @@ export default function LeasesPage() {
         title="Leases"
         description="Track rental agreements and automatic unit occupancy."
         action={
-          <Button onClick={openDialog} disabled={!canCreate}>
-            <Plus className="h-4 w-4" />
-            Create lease
-          </Button>
+          canManage ? (
+            <Button onClick={openDialog} disabled={!canCreate}>
+              <Plus className="h-4 w-4" />
+              Create lease
+            </Button>
+          ) : undefined
         }
       />
 

@@ -38,7 +38,8 @@ import { extractErrorMessage, formatCurrency } from "@/lib/utils";
 
 export default function PropertyDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { activeOrg } = useAuth();
+  const { activeOrg, activeRole } = useAuth();
+  const canManage = activeRole === "owner" || activeRole === "admin";
   const [property, setProperty] = useState<Property | null>(null);
   const [units, setUnits] = useState<Unit[]>([]);
   const [loading, setLoading] = useState(true);
@@ -147,10 +148,12 @@ export default function PropertyDetailPage() {
         title={property.name}
         description={`${property.address_line1}, ${property.city}, ${property.state} ${property.postal_code}`}
         action={
-          <Button onClick={() => setOpen(true)}>
-            <Plus className="h-4 w-4" />
-            Add unit
-          </Button>
+          canManage ? (
+            <Button onClick={() => setOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Add unit
+            </Button>
+          ) : undefined
         }
       />
 
@@ -198,7 +201,7 @@ export default function PropertyDetailPage() {
         <EmptyState
           title="No units in this property"
           description="Add your first rentable unit to start assigning leases."
-          action={<Button onClick={() => setOpen(true)}>Add unit</Button>}
+          action={canManage ? <Button onClick={() => setOpen(true)}>Add unit</Button> : undefined}
         />
       ) : (
         <Card>

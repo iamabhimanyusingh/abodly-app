@@ -71,7 +71,8 @@ const INITIAL_UNIT = {
 };
 
 export default function PropertiesPage() {
-  const { activeOrg } = useAuth();
+  const { activeOrg, activeRole } = useAuth();
+  const canManage = activeRole === "owner" || activeRole === "admin";
   const [properties, setProperties] = useState<Property[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [loading, setLoading] = useState(true);
@@ -244,16 +245,18 @@ export default function PropertiesPage() {
         title="Properties & Units"
         description={`${properties.length} buildings · ${units.length} total units`}
         action={
-          <>
-            <Button variant="outline" onClick={openNewUnit} disabled={properties.length === 0}>
-              <Plus className="h-4 w-4" />
-              Add unit
-            </Button>
-            <Button onClick={openNewProperty}>
-              <Plus className="h-4 w-4" />
-              Add property
-            </Button>
-          </>
+          canManage ? (
+            <>
+              <Button variant="outline" onClick={openNewUnit} disabled={properties.length === 0}>
+                <Plus className="h-4 w-4" />
+                Add unit
+              </Button>
+              <Button onClick={openNewProperty}>
+                <Plus className="h-4 w-4" />
+                Add property
+              </Button>
+            </>
+          ) : undefined
         }
       />
 
@@ -383,7 +386,7 @@ export default function PropertiesPage() {
               <EmptyState
                 title="No properties found"
                 description="Add your first building or complex to start tracking units and leases."
-                action={<Button onClick={openNewProperty}>Add property</Button>}
+                action={canManage ? <Button onClick={openNewProperty}>Add property</Button> : undefined}
               />
             ) : viewMode === "grid" ? (
               <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -444,14 +447,16 @@ export default function PropertiesPage() {
                         >
                           View details &amp; units →
                         </Link>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openEditProperty(prop)}
-                        >
-                          <Pencil className="h-3.5 w-3.5" />
-                          Edit
-                        </Button>
+                        {canManage && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => openEditProperty(prop)}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Edit
+                          </Button>
+                        )}
                       </div>
                     </article>
                   );
@@ -493,14 +498,16 @@ export default function PropertiesPage() {
                           {prop.unit_count ?? 0} / {prop.total_units}
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openEditProperty(prop)}
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                            Edit
-                          </Button>
+                          {canManage && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => openEditProperty(prop)}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </Button>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -516,9 +523,11 @@ export default function PropertiesPage() {
                 title="No units yet"
                 description="Add rentable units inside your properties."
                 action={
-                  <Button onClick={openNewUnit} disabled={properties.length === 0}>
-                    Add unit
-                  </Button>
+                  canManage ? (
+                    <Button onClick={openNewUnit} disabled={properties.length === 0}>
+                      Add unit
+                    </Button>
+                  ) : undefined
                 }
               />
             ) : (
@@ -563,14 +572,16 @@ export default function PropertiesPage() {
                           </Badge>
                         </TableCell>
                         <TableCell className="text-right">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => openEditUnit(unit)}
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                            Edit
-                          </Button>
+                          {canManage && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => openEditUnit(unit)}
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                              Edit
+                            </Button>
+                          )}
                         </TableCell>
                       </TableRow>
                     ))}
