@@ -34,34 +34,39 @@ abodly-app/
 │   │   ├── page.tsx                        # Public landing page (10-section refined design)
 │   │   ├── not-found.tsx                   # 404 page
 │   │   ├── unauthorized/page.tsx           # 403 page
-│   │   ├── login/page.tsx                  # Split-screen sign in
-│   │   ├── register/page.tsx               # Role-switching register (Owner & Tenant tabs)
+│   │   ├── login/page.tsx                  # Split-screen sign in (role-based redirect)
+│   │   ├── register/page.tsx               # Role-switching register (Owner & Tenant tabs, PasswordChecklist)
+│   │   ├── tenant-signup/page.tsx          # Dedicated tenant signup with invite code & PasswordChecklist
 │   │   ├── forgot-password/page.tsx        # Password reset request (shows dev link when email unset)
 │   │   ├── reset-password/page.tsx         # Token-based password reset
 │   │   ├── accept-invite/page.tsx          # Staff/tenant invitation acceptance
+│   │   ├── terms/page.tsx                  # Public Terms of Service
+│   │   ├── privacy/page.tsx                # Public Privacy Policy
 │   │   ├── vendor-portal/[token]/page.tsx  # Public vendor magic-link portal (active + expired states)
 │   │   └── (dashboard)/
-│   │       ├── layout.tsx                  # Midnight Ink sidebar, org switcher, mobile drawer, theme toggle
+│   │       ├── layout.tsx                  # Server wrapper for DashboardShell
+│   │       ├── dashboard-shell.tsx         # Role-filtered sidebar, org switcher, mobile drawer, route guards
 │   │       ├── dashboard/page.tsx          # KPI cards, Recharts analytics, quick actions
 │   │       ├── properties/page.tsx         # Properties & Units (KPIs, Grid/Table view, filters, CRUD)
 │   │       ├── properties/[id]/page.tsx    # Property detail & unit management
 │   │       ├── tenants/page.tsx            # Tenant directory & creation
 │   │       ├── leases/page.tsx             # Lease management (auto-syncs unit status on backend)
 │   │       ├── maintenance/page.tsx        # Requests, Gemini AI triage, Cloudinary upload, Assign Vendor link
-│   │       ├── billing/page.tsx            # Rent & Ledger (Invoices, Payments, Rent Credits, Razorpay)
+│   │       ├── billing/page.tsx            # Rent & Ledger (Invoices, Payments, Rent Credits review)
 │   │       ├── vendors/page.tsx            # Vendor directory & creation
-│   │       ├── team/page.tsx               # Members & staff invites (copy link, revoke)
-│   │       ├── tenant-portal/page.tsx      # Tenant view + Request & Review Rent Credits
-│   │       └── settings/page.tsx           # User profile & organization settings
+│   │       ├── team/page.tsx               # Team members (admin/staff/owner) & invites (copy link, revoke)
+│   │       ├── tenant-portal/page.tsx      # Tenant portal (Leases, Invoices, Pay via Razorpay, Report Issue, Credits)
+│   │       └── settings/page.tsx           # User profile, org settings (owner/admin), & Delete Account
 │   ├── components/
-│   │   ├── providers/                      # AuthProvider (JWT + activeOrg), ThemeProvider
-│   │   ├── shared/                         # AbodlyLogo, ThemeToggle, LandingMobileMenu, PageStates + tests
-│   │   └── ui/                             # shadcn/ui components
+│   │   ├── providers/                      # AuthProvider (JWT, activeOrg, activeRole), ThemeProvider
+│   │   ├── shared/                         # AbodlyLogo, ThemeToggle, PasswordChecklist, FormField, KpiCard, StatusBadge, ToastProvider, PageStates
+│   │   └── ui/                             # shadcn/ui primitives (accessible Label, inset-chevron Select, etc.)
+│   ├── constants/                          # Per-screen labels, enums, and form defaults
 │   └── lib/
-│       ├── api.ts                          # Typed fetch wrapper, silent 401 refresh, upload()
-│       ├── schemas.ts                      # Zod schemas & inferred TypeScript types
-│       ├── utils.ts                        # cn, formatCurrency, formatDate, extractErrorMessage
-│       └── __tests__/                      # Jest unit tests for api, schemas, and utils
+│       ├── api.ts                          # Typed fetch wrapper, silent 401 refresh, X-Organization-ID scoping
+│       ├── razorpay.ts                     # Shared Razorpay checkout.js dynamic script loader
+│       ├── schemas.ts                      # Zod schemas (including strongPasswordSchema) & TypeScript types
+│       └── utils.ts                        # cn, formatCurrency, formatDate, extractErrorMessage
 ├── .env.local.example
 ├── jest.config.ts
 ├── jest.setup.ts
@@ -118,24 +123,26 @@ Open `http://localhost:3000`.
 | Route | Auth | Backend Endpoints |
 | --- | --- | --- |
 | `/` | Public | — |
-| `/login` | Public | `POST /auth/login/`, `GET /auth/me/` |
-| `/register` | Public | `POST /auth/register/` (Owner) · `POST /auth/invites/accept/` (Tenant w/ code) |
+| `/login` | Public | `POST /auth/login/`, `GET /auth/me/` (role-based redirect) |
+| `/register` | Public | `POST /auth/register/` (`role`: `owner` or `tenant`) · `POST /auth/invites/accept/` |
+| `/tenant-signup` | Public | `POST /auth/invites/accept/` or `POST /auth/register/` (`role: "tenant"`) |
+| `/terms` · `/privacy` | Public | Legal pages (linked from `/register`) |
 | `/forgot-password` | Public | `POST /auth/forgot-password/` |
 | `/reset-password` | Public | `POST /auth/reset-password/` |
 | `/accept-invite` | Public | `GET/POST /auth/invites/accept/` |
 | `/vendor-portal/[token]` | Public (Token) | `GET/PATCH /vendor-portal/{token}/` (returns expired UI on `410`) |
-| `/dashboard` | JWT + Org | `GET /dashboard/summary/` |
-| `/properties` | JWT + Org | `GET/POST/PATCH /properties/`, `GET/POST/PATCH /units/` |
-| `/properties/[id]` | JWT + Org | `GET /properties/{id}/`, `GET/POST /units/?property_id=` |
-| `/tenants` | JWT + Org | `GET/POST /tenants/` |
-| `/leases` | JWT + Org | `GET/POST /leases/` |
-| `/maintenance` | JWT + Org | `GET/POST /maintenance-requests/`, `POST /maintenance-requests/triage/`, `POST /uploads/`, `POST /maintenance-requests/{id}/assign-vendor/` |
-| `/billing` | JWT + Org | `GET/POST /invoices/`, `GET /payments/`, `POST /invoices/{id}/create-order/`, `GET /rent-credits/`, `POST /rent-credits/{id}/review/` |
-| `/vendors` | JWT + Org | `GET/POST /vendors/` |
-| `/team` | JWT + Org | `GET /auth/members/`, `GET/POST /auth/invites/`, `POST /auth/invites/{id}/revoke/` |
-| `/tenant-portal` | JWT + Org | `GET /leases/`, `GET /invoices/`, `GET/POST /rent-credits/`, `POST /rent-credits/{id}/review/` |
-| `/settings` | JWT + Org | `PATCH /auth/me/`, `PATCH /auth/organization/` |
-| `/unauthorized` | Public | 403 access restricted page |
+| `/dashboard` | `owner`/`admin`/`staff` | `GET /dashboard/summary/` |
+| `/properties` | `owner`/`admin`/`staff` | `GET/POST/PATCH /properties/`, `GET/POST/PATCH /units/` |
+| `/properties/[id]` | `owner`/`admin`/`staff` | `GET /properties/{id}/`, `GET/POST /units/?property_id=` |
+| `/tenants` | `owner`/`admin`/`staff` | `GET/POST /tenants/` |
+| `/leases` | `owner`/`admin`/`staff` | `GET/POST /leases/` |
+| `/maintenance` | `owner`/`admin`/`staff` | `GET/POST /maintenance-requests/`, `POST /maintenance-requests/triage/`, `POST /uploads/`, `POST /maintenance-requests/{id}/assign-vendor/` |
+| `/billing` | `owner`/`admin` | `GET/POST /invoices/`, `GET /payments/`, `GET /rent-credits/`, `POST /rent-credits/{id}/review/` |
+| `/vendors` | `owner`/`admin`/`staff` | `GET/POST /vendors/` |
+| `/team` | `owner`/`admin` | `GET /auth/members/` (team roles only), `GET/POST /auth/invites/`, `POST /auth/invites/{id}/revoke/` |
+| `/tenant-portal` | `tenant` only | `GET /leases/`, `GET /invoices/`, `POST /invoices/{id}/create-order/` (Pay via Razorpay), `GET/POST /maintenance-requests/` (+ uploads & AI triage), `GET/POST /rent-credits/` |
+| `/settings` | JWT + Org | `PATCH/DELETE /auth/me/`, `PATCH /auth/organization/` (`owner`/`admin` only) |
+| `/unauthorized` | Public | Role-aware 403 access restricted page with return/sign-out actions |
 
 ---
 
@@ -143,12 +150,7 @@ Open `http://localhost:3000`.
 
 ### Jest Test Suites
 
-- `src/lib/__tests__/api.test.ts` — Auth & `X-Organization-ID` header injection, `401` token refresh & retry, unauthorized callback
-- `src/lib/__tests__/schemas.test.ts` — Zod validation for auth, properties, maintenance, billing, vendors, rent credits, and dashboard summary
-- `src/lib/__tests__/utils.test.ts` — `cn`, `formatCurrency`, `formatDate`, `extractErrorMessage`
-- `src/components/shared/__tests__/abodly-logo.test.tsx` — Light/dark/adaptive logos and links
-- `src/components/shared/__tests__/theme-toggle.test.tsx` — Theme switching
-- `src/components/shared/__tests__/page-states.test.tsx` — `PageHeader`, `LoadingState`, `EmptyState`, `ErrorState` retry callback
+All **58** test files use **flat 1-to-1 co-location** directly next to their source file (no `__tests__/` folders) — covering every page (including `/terms`, `/privacy`, `/tenant-signup`, `/tenant-portal`, `/team`, `/settings`), layout, provider, shared component, UI primitive, constants file, and lib helper (`api.test.ts`, `razorpay.test.ts`, `schemas.test.ts`, `utils.test.ts`).
 
 ### GitHub Actions CI
 

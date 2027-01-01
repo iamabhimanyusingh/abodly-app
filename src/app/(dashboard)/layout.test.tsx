@@ -6,7 +6,7 @@ const switchOrgMock = jest.fn();
 const replaceMock = jest.fn();
 
 let mockPathname = "/dashboard";
-let mockRole: "owner" | "admin" | "staff" | "tenant" = "owner";
+let mockRole: "owner" | "admin" | "staff" | "tenant" | null = "owner";
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ replace: replaceMock }),
@@ -20,15 +20,26 @@ jest.mock("next-themes", () => ({
 jest.mock("@/components/providers/auth-provider", () => ({
   useAuth: () => ({
     user: { full_name: "Ananya Rao", email: "ananya@oakwood.in" },
-    activeOrg: { id: "org-1", name: "Oakwood", currency: "INR" },
-    memberships: [
-      {
-        id: "m-1",
-        role: mockRole,
-        is_active: true,
-        organization: { id: "org-1", name: "Oakwood", currency: "INR" },
-      },
-    ],
+    activeOrg: mockRole ? { id: "org-1", name: "Oakwood", currency: "INR" } : null,
+    activeRole: mockRole,
+    activeMembership: mockRole
+      ? {
+          id: "m-1",
+          role: mockRole,
+          is_active: true,
+          organization: { id: "org-1", name: "Oakwood", currency: "INR" },
+        }
+      : null,
+    memberships: mockRole
+      ? [
+          {
+            id: "m-1",
+            role: mockRole,
+            is_active: true,
+            organization: { id: "org-1", name: "Oakwood", currency: "INR" },
+          },
+        ]
+      : [],
     isLoading: false,
     logout: logoutMock,
     switchOrg: switchOrgMock,
@@ -62,6 +73,19 @@ describe("DashboardLayout", () => {
     expect(logoutMock).toHaveBeenCalledTimes(1);
   });
 
+  it("hides Tenant Portal link for owner and redirects owner visiting /tenant-portal to /dashboard", () => {
+    mockRole = "owner";
+    mockPathname = "/tenant-portal";
+    const { queryByRole } = render(
+      <DashboardLayout>
+        <div>Tenant Portal</div>
+      </DashboardLayout>
+    );
+
+    expect(queryByRole("link", { name: "Tenant Portal" })).not.toBeInTheDocument();
+    expect(replaceMock).toHaveBeenCalledWith("/dashboard");
+  });
+
   it("hides admin-only links for staff role", () => {
     mockRole = "staff";
     const { queryByRole, getByRole } = render(
@@ -90,16 +114,30 @@ describe("DashboardLayout", () => {
   it("redirects staff visiting /team to /unauthorized", () => {
     mockRole = "staff";
     mockPathname = "/team";
-    render(
+    const { getByText } = render(
       <DashboardLayout>
         <div>Team Content</div>
       </DashboardLayout>
     );
 
+    expect(getByText("Access restricted")).toBeInTheDocument();
     expect(replaceMock).toHaveBeenCalledWith("/unauthorized");
   });
 
-  it("shows tenant-only navigation on /tenant-portal", () => {
+  it("redirects user with no active membership to /unauthorized", () => {
+    mockRole = null;
+    mockPathname = "/dashboard";
+    const { getByText } = render(
+      <DashboardLayout>
+        <div>No Membership Content</div>
+      </DashboardLayout>
+    );
+
+    expect(getByText("Access restricted")).toBeInTheDocument();
+    expect(replaceMock).toHaveBeenCalledWith("/unauthorized");
+  });
+
+  it("shows tenant-only navigation and hides org switcher on /tenant-portal", () => {
     mockRole = "tenant";
     mockPathname = "/tenant-portal";
     const { getByRole, queryByRole } = render(
@@ -111,5 +149,6 @@ describe("DashboardLayout", () => {
     expect(getByRole("link", { name: "Tenant Portal" })).toBeInTheDocument();
     expect(getByRole("link", { name: "Settings" })).toBeInTheDocument();
     expect(queryByRole("link", { name: "Properties & Units" })).not.toBeInTheDocument();
+    expect(queryByRole("button", { name: /Oakwood/i })).not.toBeInTheDocument();
   });
 });

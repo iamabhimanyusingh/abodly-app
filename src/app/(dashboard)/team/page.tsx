@@ -58,8 +58,8 @@ export default function TeamPage() {
         api.get<OrgMemberDetail[]>("/auth/members/"),
         api.get<StaffInvite[]>("/auth/invites/"),
       ]);
-      setMembers(m);
-      setInvites(i);
+      setMembers(m.filter((member) => member.role !== "tenant"));
+      setInvites(i.filter((invite) => invite.role !== "tenant"));
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -77,8 +77,8 @@ export default function TeamPage() {
           api.get<StaffInvite[]>("/auth/invites/"),
         ]);
         if (active) {
-          setMembers(m);
-          setInvites(i);
+          setMembers(m.filter((member) => member.role !== "tenant"));
+          setInvites(i.filter((invite) => invite.role !== "tenant"));
           setError(null);
         }
       } catch (err) {
@@ -277,7 +277,7 @@ export default function TeamPage() {
               <Label>Email address</Label>
               <Input
                 type="email"
-                placeholder="staff@company.com"
+                placeholder="Enter email address"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -291,7 +291,6 @@ export default function TeamPage() {
               >
                 <option value="admin">Admin</option>
                 <option value="staff">Staff</option>
-                <option value="tenant">Tenant</option>
               </Select>
             </div>
             <div className="flex justify-end gap-2">

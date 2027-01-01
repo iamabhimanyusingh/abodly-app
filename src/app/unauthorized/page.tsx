@@ -1,10 +1,18 @@
+"use client";
+
 import { ShieldAlert } from "lucide-react";
 import Link from "next/link";
 
+import { useAuth } from "@/components/providers/auth-provider";
 import { AbodlyLogoAdaptive } from "@/components/shared/abodly-logo";
 import { Button } from "@/components/ui/button";
 
 export default function UnauthorizedPage() {
+  const { user, activeRole, logout } = useAuth();
+  const homeHref = activeRole === "tenant" ? "/tenant-portal" : "/dashboard";
+  const homeLabel =
+    activeRole === "tenant" ? "Return to Tenant Portal" : "Return to Dashboard";
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 text-center">
       <AbodlyLogoAdaptive className="mb-8 h-8 w-auto" href="/" />
@@ -19,13 +27,21 @@ export default function UnauthorizedPage() {
         You don&apos;t have permission to view this resource in the active
         organization. Switch organizations or contact your workspace owner.
       </p>
-      <div className="mt-6 flex gap-3">
-        <Link href="/dashboard">
-          <Button>Return to Dashboard</Button>
-        </Link>
-        <Link href="/login">
-          <Button variant="outline">Sign in again</Button>
-        </Link>
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
+        {activeRole && (
+          <Link href={homeHref}>
+            <Button>{homeLabel}</Button>
+          </Link>
+        )}
+        {user ? (
+          <Button variant="outline" onClick={logout}>
+            Sign out
+          </Button>
+        ) : (
+          <Link href="/login">
+            <Button variant="outline">Sign in</Button>
+          </Link>
+        )}
       </div>
     </div>
   );

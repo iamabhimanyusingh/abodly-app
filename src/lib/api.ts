@@ -122,7 +122,12 @@ async function request<T>(
   hasRetried = false
 ): Promise<T> {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  const isAuthPath = normalizedPath.startsWith("/auth/");
+  const isOrgScopedAuthPath =
+    normalizedPath.startsWith("/auth/members") ||
+    normalizedPath.startsWith("/auth/organization") ||
+    (normalizedPath.startsWith("/auth/invites") &&
+      !normalizedPath.startsWith("/auth/invites/accept"));
+  const isAuthPath = normalizedPath.startsWith("/auth/") && !isOrgScopedAuthPath;
   const headers = new Headers(options.headers);
 
   if (!options.isMultipart && options.body !== undefined) {
@@ -201,7 +206,7 @@ export const api = {
     request<T>(path, { ...options, method: "POST", body }),
   patch: <T>(path: string, body?: unknown, options?: Omit<RequestOptions, "method" | "body">) =>
     request<T>(path, { ...options, method: "PATCH", body }),
-  delete: <T = void>(path: string, options?: Omit<RequestOptions, "method" | "body">) =>
+  delete: <T = void>(path: string, options?: Omit<RequestOptions, "method">) =>
     request<T>(path, { ...options, method: "DELETE" }),
   upload: <T>(path: string, formData: FormData, options?: Omit<RequestOptions, "method" | "body">) =>
     request<T>(path, { ...options, method: "POST", body: formData, isMultipart: true }),

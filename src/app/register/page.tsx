@@ -18,12 +18,13 @@ import { type FormEvent, useState } from "react";
 
 import { useAuth } from "@/components/providers/auth-provider";
 import { AbodlyLogo, AbodlyLogoAdaptive } from "@/components/shared/abodly-logo";
+import { PasswordChecklist } from "@/components/shared/password-checklist";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, setActiveOrgId, setTokens } from "@/lib/api";
-import { type RegisterResponse } from "@/lib/schemas";
+import { type RegisterResponse, strongPasswordSchema } from "@/lib/schemas";
 import { cn, extractErrorMessage } from "@/lib/utils";
 
 type AccountRole = "owner" | "tenant";
@@ -57,15 +58,20 @@ export default function RegisterPage() {
       return;
     }
 
-    if (isOwner) {
-      if (!organizationName.trim()) {
-        setError("Organization / Portfolio Name is required.");
-        return;
-      }
-      if (password !== confirmPassword) {
-        setError("Passwords do not match.");
-        return;
-      }
+    if (isOwner && !organizationName.trim()) {
+      setError("Organization / Portfolio Name is required.");
+      return;
+    }
+
+    const passwordCheck = strongPasswordSchema.safeParse(password);
+    if (!passwordCheck.success) {
+      setError(passwordCheck.error.issues[0]?.message ?? "Please choose a stronger password.");
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
     }
 
     setSubmitting(true);
@@ -94,6 +100,7 @@ export default function RegisterPage() {
             ? organizationName.trim()
             : `${fullName.trim()}'s Home`,
           password,
+          role,
         });
         router.replace(isOwner ? "/dashboard" : "/tenant-portal");
       }
@@ -214,13 +221,7 @@ export default function RegisterPage() {
           <div className="lg:hidden">
             <AbodlyLogoAdaptive href="/" className="h-8 w-auto" />
           </div>
-          <div className="ml-auto flex items-center gap-3">
-            <p className="text-sm text-muted-foreground">
-              Already have an account?{" "}
-              <Link href="/login" className="font-semibold text-primary hover:underline">
-                Log in
-              </Link>
-            </p>
+          <div className="ml-auto">
             <ThemeToggle />
           </div>
         </div>
@@ -342,7 +343,7 @@ export default function RegisterPage() {
                   <Label htmlFor="org-name">Organization / Portfolio Name</Label>
                   <Input
                     id="org-name"
-                    placeholder="e.g., Oakwood Estates"
+                    placeholder="Enter organization name"
                     className="h-11 bg-card"
                     value={organizationName}
                     onChange={(e) => setOrganizationName(e.target.value)}
@@ -355,7 +356,7 @@ export default function RegisterPage() {
                 <Label htmlFor="full-name">Full Name</Label>
                 <Input
                   id="full-name"
-                  placeholder="Ananya Rao"
+                  placeholder="Enter full name"
                   className="h-11 bg-card"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
@@ -368,7 +369,7 @@ export default function RegisterPage() {
                 <Input
                   id="email"
                   type="email"
-                  placeholder={isOwner ? "you@company.com" : "ananya@example.com"}
+                  placeholder="Enter email address"
                   className="h-11 bg-card"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -388,7 +389,7 @@ export default function RegisterPage() {
                 <Input
                   id="phone"
                   type="tel"
-                  placeholder="+91 98765 43210"
+                  placeholder="Enter phone number"
                   className="h-11 bg-card"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
@@ -440,53 +441,68 @@ export default function RegisterPage() {
                     )}
                   </button>
                 </div>
-                <span className="font-mono text-xs text-muted-foreground">
-                  At least 8 characters
-                </span>
+                <PasswordChecklist password={password} />
               </div>
 
-              {isOwner && (
-                <div className="space-y-1">
-                  <Label htmlFor="confirm-password">Confirm Password</Label>
-                  <Input
-                    id="confirm-password"
-                    type="password"
-                    minLength={8}
-                    placeholder="Re-enter your password"
-                    className="h-11 bg-card"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    required
-                  />
-                </div>
-              )}
+              <div className="space-y-1">
+                <Label htmlFor="confirm-password">Confirm Password</Label>
+                <Input
+                  id="confirm-password"
+                  type="password"
+                  autoComplete="new-password"
+                  minLength={8}
+                  placeholder="Re-enter your password"
+                  className="h-11 bg-card"
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  required
+                />
+              </div>
 
-              <label className="flex cursor-pointer items-start gap-2.5 pt-1 text-sm text-muted-foreground">
+              <div className="flex items-start gap-2.5 pt-1 text-sm text-muted-foreground">
                 <input
+                  id="terms-agreement"
                   type="checkbox"
                   checked={terms}
                   onChange={(e) => setTerms(e.target.checked)}
-                  className="mt-1 h-4 w-4 rounded border-border accent-primary"
+                  className="mt-1 h-4 w-4 cursor-pointer rounded border-border accent-primary"
                   required
                 />
                 <span>
-                  I agree to the{" "}
-                  <span className="font-medium text-primary hover:underline">
+                  <label htmlFor="terms-agreement" className="cursor-pointer">
+                    I agree to the
+                  </label>{" "}
+                  <Link
+                    href="/terms"
+                    className="font-medium text-primary hover:underline"
+                  >
                     Terms of Service
-                  </span>{" "}
-                  and{" "}
-                  <span className="font-medium text-primary hover:underline">
+                  </Link>{" "}
+                  <label htmlFor="terms-agreement" className="cursor-pointer">
+                    and
+                  </label>{" "}
+                  <Link
+                    href="/privacy"
+                    className="font-medium text-primary hover:underline"
+                  >
                     Privacy Policy
-                  </span>
+                  </Link>
                   .
                 </span>
-              </label>
+              </div>
 
               <Button type="submit" className="mt-1 h-11 w-full" disabled={submitting}>
                 {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
                 {isOwner ? "Create Owner Account" : "Create Tenant Account"}
               </Button>
             </form>
+
+            <p className="border-t border-border pt-4 text-center text-sm text-muted-foreground">
+              Already have an account?{" "}
+              <Link href="/login" className="font-semibold text-primary hover:underline">
+                Log in
+              </Link>
+            </p>
           </div>
         </div>
 

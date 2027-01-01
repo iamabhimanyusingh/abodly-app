@@ -2,7 +2,6 @@
 
 import {
   CheckCircle2,
-  CreditCard,
   Loader2,
   Plus,
   ReceiptText,
@@ -26,7 +25,6 @@ import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
@@ -44,42 +42,16 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   BILLING_LABELS,
   INITIAL_INVOICE_FORM,
-  RAZORPAY_CHECKOUT_SCRIPT_URL,
-  RAZORPAY_THEME_COLOR,
 } from "@/constants/billing";
 import { COMMON_LABELS } from "@/constants/common";
 import { api } from "@/lib/api";
 import {
-  type CreateOrderResponse,
   type Invoice,
   type Lease,
   type Payment,
   type RentCredit,
 } from "@/lib/schemas";
 import { extractErrorMessage, formatCurrency, formatDate } from "@/lib/utils";
-
-interface RazorpayInstance {
-  open: () => void;
-}
-
-declare global {
-  interface Window {
-    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
-  }
-}
-
-function loadRazorpayScript(): Promise<boolean> {
-  return new Promise((resolveScript) => {
-    if (typeof window === "undefined") return resolveScript(false);
-    if (window.Razorpay) return resolveScript(true);
-    const scriptElement = document.createElement("script");
-    scriptElement.src = RAZORPAY_CHECKOUT_SCRIPT_URL;
-    scriptElement.async = true;
-    scriptElement.onload = () => resolveScript(true);
-    scriptElement.onerror = () => resolveScript(false);
-    document.body.appendChild(scriptElement);
-  });
-}
 
 export default function BillingPage() {
   const { activeOrg } = useAuth();
@@ -96,8 +68,6 @@ export default function BillingPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const [payingInvoiceId, setPayingInvoiceId] = useState<string | null>(null);
-  const [orderSummary, setOrderSummary] = useState<CreateOrderResponse | null>(null);
   const [invoiceForm, setInvoiceForm] = useState(INITIAL_INVOICE_FORM);
 
   const loadBillingData = useCallback(async () => {
@@ -177,39 +147,6 @@ export default function BillingPage() {
       setFormError(extractErrorMessage(submitError));
     } finally {
       setIsSaving(false);
-    }
-  }
-
-  async function handlePayViaRazorpay(targetInvoice: Invoice) {
-    setPayingInvoiceId(targetInvoice.id);
-    try {
-      const orderResponse = await api.post<CreateOrderResponse>(
-        `/invoices/${targetInvoice.id}/create-order/`
-      );
-      const isScriptLoaded = await loadRazorpayScript();
-      if (isScriptLoaded && window.Razorpay) {
-        const razorpayCheckout = new window.Razorpay({
-          key: orderResponse.key_id,
-          amount: orderResponse.amount,
-          currency: orderResponse.currency,
-          name: activeOrg?.name ?? "Abodly",
-          description: `Invoice ${orderResponse.invoice_number}`,
-          order_id: orderResponse.order_id,
-          handler: async () => {
-            showToast("Payment captured!", "success");
-            await loadBillingData();
-          },
-          theme: { color: RAZORPAY_THEME_COLOR },
-        });
-        razorpayCheckout.open();
-      } else {
-        setOrderSummary(orderResponse);
-      }
-      await loadBillingData();
-    } catch (paymentError) {
-      showToast(extractErrorMessage(paymentError), "error");
-    } finally {
-      setPayingInvoiceId(null);
     }
   }
 
@@ -365,18 +302,10 @@ export default function BillingPage() {
                       <TableHead>Amount Due</TableHead>
                       <TableHead>Paid</TableHead>
                       <TableHead>Status</TableHead>
-                      <TableHead className="text-right">Action</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {invoiceList.map((invoiceRecord) => {
-                      const canPayOnline =
-                        invoiceRecord.status !== "paid" &&
-                        invoiceRecord.status !== "void" &&
-                        Number(invoiceRecord.amount_due) -
-                          Number(invoiceRecord.amount_paid) >
-                          0;
-                      return (
+                    {invoiceList.map((invoiceRecord) => (
                         <TableRow key={invoiceRecord.id}>
                           <TableCell className="font-mono text-xs font-medium">
                             {invoiceRecord.invoice_number}
@@ -399,30 +328,8 @@ export default function BillingPage() {
                           <TableCell>
                             <StatusBadge statusValue={invoiceRecord.status} />
                           </TableCell>
-                          <TableCell className="text-right">
-                            {canPayOnline ? (
-                              <Button
-                                size="sm"
-                                variant="outline"
-                                disabled={payingInvoiceId === invoiceRecord.id}
-                                onClick={() => handlePayViaRazorpay(invoiceRecord)}
-                              >
-                                {payingInvoiceId === invoiceRecord.id ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                ) : (
-                                  <CreditCard className="h-3.5 w-3.5" />
-                                )}
-                                {BILLING_LABELS.PAY_VIA_RAZORPAY}
-                              </Button>
-                            ) : (
-                              <span className="text-xs text-muted-foreground">
-                                {COMMON_LABELS.EMPTY_DASH}
-                              </span>
-                            )}
-                          </TableCell>
                         </TableRow>
-                      );
-                    })}
+                    ))}
                   </TableBody>
                 </Table>
               </Card>
@@ -676,43 +583,6 @@ export default function BillingPage() {
               </Button>
             </div>
           </form>
-        </DialogContent>
-      </Dialog>
-
-      <Dialog
-        open={Boolean(orderSummary)}
-        onOpenChange={(isOpen) => !isOpen && setOrderSummary(null)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>{BILLING_LABELS.RAZORPAY_DIALOG_TITLE}</DialogTitle>
-            <DialogDescription>
-              {BILLING_LABELS.RAZORPAY_DIALOG_DESC}
-            </DialogDescription>
-          </DialogHeader>
-          {orderSummary && (
-            <div className="space-y-2 rounded-lg border bg-muted/40 p-4 text-sm">
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Invoice</span>
-                <span className="font-mono">{orderSummary.invoice_number}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Order ID</span>
-                <span className="font-mono">{orderSummary.order_id}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-muted-foreground">Amount</span>
-                <span className="font-mono font-semibold">
-                  {formatCurrency(orderSummary.amount / 100, orderSummary.currency)}
-                </span>
-              </div>
-            </div>
-          )}
-          <div className="flex justify-end">
-            <Button onClick={() => setOrderSummary(null)}>
-              {COMMON_LABELS.DONE}
-            </Button>
-          </div>
         </DialogContent>
       </Dialog>
     </div>

@@ -36,8 +36,8 @@ describe("RegisterPage", () => {
     await user.type(getByLabelText(/full name/i), "Ananya Rao");
     await user.type(getByLabelText(/email address/i), "ananya@oakwood.in");
     await user.type(getByLabelText(/phone number/i), "9876543210");
-    await user.type(getByLabelText(/^password$/i), "password123");
-    await user.type(getByLabelText(/confirm password/i), "password123");
+    await user.type(getByLabelText(/^password$/i), "Strong@123");
+    await user.type(getByLabelText(/confirm password/i), "Strong@123");
     await user.click(getByRole("checkbox"));
     await user.click(getByRole("button", { name: /create owner account/i }));
 

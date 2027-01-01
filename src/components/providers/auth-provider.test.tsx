@@ -16,6 +16,7 @@ jest.mock("@/lib/api", () => ({
   clearAuthStorage: jest.fn(),
   getAccessToken: jest.fn(),
   getActiveOrgId: jest.fn(),
+  getRefreshToken: jest.fn(),
   setActiveOrgId: jest.fn(),
   setTokens: jest.fn(),
   setUnauthorizedHandler: jest.fn(),

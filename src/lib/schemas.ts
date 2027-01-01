@@ -56,14 +56,47 @@ export const LoginInputSchema = z.object({
 });
 export type LoginInput = z.infer<typeof LoginInputSchema>;
 
+export const strongPasswordSchema = z
+  .string()
+  .min(8, "Password must be at least 8 characters")
+  .regex(/[A-Z]/, "Password must contain at least 1 uppercase letter")
+  .regex(/[a-z]/, "Password must contain at least 1 lowercase letter")
+  .regex(/\d/, "Password must contain at least 1 digit")
+  .regex(
+    /[!@#$%^&*(),.?":{}|<>_\-+=\[\]\\\/~`]/,
+    "Password must contain at least 1 special character"
+  );
+
 export const RegisterInputSchema = z.object({
   full_name: z.string().min(2, "Full name is required"),
   email: z.string().email("Enter a valid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
+  password: strongPasswordSchema,
   phone: z.string().optional(),
   organization_name: z.string().min(2, "Organization name is required"),
+  role: z.enum(["owner", "tenant"]).optional(),
 });
 export type RegisterInput = z.infer<typeof RegisterInputSchema>;
+
+export const registerSchema = RegisterInputSchema.extend({
+  confirmPassword: z.string().min(1, "Please confirm your password"),
+}).refine((formData) => formData.password === formData.confirmPassword, {
+  message: "Passwords do not match",
+  path: ["confirmPassword"],
+});
+
+export const tenantSignupSchema = z
+  .object({
+    full_name: z.string().min(2, "Full name is required"),
+    email: z.string().email("Enter a valid email address"),
+    phone: z.string().optional(),
+    inviteCode: z.string().optional(),
+    password: strongPasswordSchema,
+    confirmPassword: z.string().min(1, "Please confirm your password"),
+  })
+  .refine((formData) => formData.password === formData.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
 
 // ── Properties & Units ──────────────────────────────────────────────────────
 

@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { extractErrorMessage } from "@/lib/utils";
+import { getActiveOrgId } from "@/lib/api";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -27,8 +28,24 @@ export default function LoginPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await login({ email, password });
-      router.replace("/dashboard");
+      const signedInUser = await login({ email, password });
+      const activeMemberships = (signedInUser?.memberships ?? []).filter(
+        (membership) => membership.is_active
+      );
+      if (activeMemberships.length === 0) {
+        router.replace("/unauthorized");
+        return;
+      }
+      const preferredOrgId = getActiveOrgId();
+      const chosenMembership =
+        activeMemberships.find(
+          (membership) => membership.organization.id === preferredOrgId
+        ) ?? activeMemberships[0];
+      if (chosenMembership.role === "tenant") {
+        router.replace("/tenant-portal");
+      } else {
+        router.replace("/dashboard");
+      }
     } catch (err) {
       setError(extractErrorMessage(err));
     } finally {
@@ -73,16 +90,7 @@ export default function LoginPage() {
           <div className="lg:hidden">
             <AbodlyLogoAdaptive href="/" className="h-7 w-auto" />
           </div>
-          <div className="ml-auto flex items-center gap-3">
-            <p className="text-sm text-muted-foreground">
-              Don&apos;t have an account?{" "}
-              <Link
-                href="/register"
-                className="font-semibold text-primary hover:underline"
-              >
-                Sign up
-              </Link>
-            </p>
+          <div className="ml-auto">
             <ThemeToggle />
           </div>
         </div>
@@ -115,7 +123,7 @@ export default function LoginPage() {
                   id="email"
                   type="email"
                   autoComplete="email"
-                  placeholder="you@company.com"
+                  placeholder="Enter email address"
                   className="h-11"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -164,6 +172,16 @@ export default function LoginPage() {
                 Sign In
               </Button>
             </form>
+
+            <p className="text-center text-sm text-muted-foreground">
+              Don&apos;t have an account?{" "}
+              <Link
+                href="/register"
+                className="font-semibold text-primary hover:underline"
+              >
+                Sign up
+              </Link>
+            </p>
 
             <div className="border-t border-border pt-4 text-xs text-muted-foreground">
               External repair vendor? Open the magic link sent by your property

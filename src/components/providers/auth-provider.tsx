@@ -16,6 +16,7 @@ import {
   clearAuthStorage,
   getAccessToken,
   getActiveOrgId,
+  getRefreshToken,
   setActiveOrgId,
   setTokens,
   setUnauthorizedHandler,
@@ -34,8 +35,10 @@ interface AuthContextValue {
   user: User | null;
   memberships: OrganizationMember[];
   activeOrg: Organization | null;
+  activeMembership: OrganizationMember | null;
+  activeRole: OrganizationMember["role"] | null;
   isLoading: boolean;
-  login: (input: LoginInput) => Promise<void>;
+  login: (input: LoginInput) => Promise<User>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => void;
   switchOrg: (orgId: string) => void;
@@ -111,7 +114,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [hydrate]);
 
   const login = useCallback(
-    async (input: LoginInput) => {
+    async (input: LoginInput): Promise<User> => {
       const tokens = await api.post<AuthTokens>("/auth/login/", input, {
         skipAuth: true,
         skipOrg: true,
@@ -122,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(me);
       setActiveOrg(chosen);
       setActiveOrgId(chosen?.id ?? null);
+      return me;
     },
     []
   );
@@ -139,6 +143,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    const refreshToken = getRefreshToken();
+    if (refreshToken) {
+      void api
+        .post(
+          "/auth/logout/",
+          { refresh: refreshToken },
+          { skipOrg: true }
+        )
+        .catch(() => {
+          // Best-effort server-side blacklist; clear client session regardless.
+        });
+    }
     clearAuthStorage();
     setUser(null);
     setActiveOrg(null);
@@ -164,11 +180,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user]
   );
 
+  const activeMembership = useMemo(
+    () => memberships.find((m) => m.organization.id === activeOrg?.id) ?? null,
+    [memberships, activeOrg]
+  );
+
+  const activeRole = activeMembership?.role ?? null;
+
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       memberships,
       activeOrg,
+      activeMembership,
+      activeRole,
       isLoading,
       login,
       register,
@@ -176,7 +201,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       switchOrg,
       refreshUser: hydrate,
     }),
-    [user, memberships, activeOrg, isLoading, login, register, logout, switchOrg, hydrate]
+    [
+      user,
+      memberships,
+      activeOrg,
+      activeMembership,
+      activeRole,
+      isLoading,
+      login,
+      register,
+      logout,
+      switchOrg,
+      hydrate,
+    ]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

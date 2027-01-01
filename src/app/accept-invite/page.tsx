@@ -131,7 +131,7 @@ function AcceptInviteContent() {
             <Label htmlFor="full_name">Full name</Label>
             <Input
               id="full_name"
-              placeholder="Your name"
+              placeholder="Enter full name"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               required
